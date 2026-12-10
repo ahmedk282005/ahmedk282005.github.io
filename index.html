@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ahmed Khamis · Student developer</title>
+<meta name="description" content="Ahmed Khamis, student developer at TUHH Hamburg. My portfolio is a space station parked 420 km above Egypt: each module is a project you can try in 3D.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ahmed Khamis · Student developer">
+<meta property="og:description" content="Ahmed Khamis, student developer at TUHH Hamburg. My portfolio is a space station parked 420 km above Egypt: each module is a project you can try in 3D.">
+<meta property="og:image" content="https://ahmedk282005.github.io/og-image.jpg">
+<meta property="og:url" content="https://ahmedk282005.github.io/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#02040a">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+:root{--bg:#02040a;--ink:#eef2f8;--quiet:#a3adbd;--dim:#6f7a8c;--line:rgba(238,242,248,.14);--accent:#8fd0ff;--text:Inter;--mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+html.calm{scroll-behavior:auto}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--text),system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.02em;line-height:1.08;text-wrap:balance}
+.skip{position:fixed;left:16px;top:-64px;z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;text-decoration:none}
+.skip:focus{top:12px}
+
+/* top bar: plain text on space, no box */
+.bar{position:fixed;inset:0 0 auto 0;z-index:40;display:flex;align-items:center;gap:8px;padding:10px max(3vw,14px);pointer-events:none;transition:background .3s}
+.bar>*{pointer-events:auto}
+.bar::before{content:"";position:absolute;inset:0 0 -40px 0;background:linear-gradient(180deg,rgba(1,3,8,.72),rgba(1,3,8,0));pointer-events:none;z-index:-1;transition:opacity .3s}
+.bar.solid::before{opacity:0}
+.bar.solid{background:rgba(2,4,10,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.brand{flex:none;display:flex;flex-direction:column;text-decoration:none;line-height:1.15;padding:4px 6px;border-radius:8px}
+.brand b{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--quiet)}
+.bar nav{display:flex;gap:2px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.bar nav a,.calmbtn{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 12px;border-radius:10px;text-decoration:none;color:var(--quiet);font-weight:500;font-size:15px;white-space:nowrap;background:none;border:0}
+.bar nav a:hover,.calmbtn:hover,.bar nav a[aria-current=true]{color:var(--ink)}
+.bar nav a[aria-current=true]{box-shadow:inset 0 -2px 0 var(--accent);border-radius:0}
+.calmbtn{font-size:14px}
+.calmbtn[aria-pressed=true]{color:var(--accent)}
+
+/* the 3D view fills the first screen */
+.space{position:relative;height:100vh;height:100svh;overflow:hidden;background:#000}
+#stage{position:absolute;inset:0;touch-action:pan-y}
+#stage canvas{display:block;width:100%;height:100%}
+.space.grab #stage{cursor:grab}.space.grabbing #stage{cursor:grabbing}.space.point #stage{cursor:pointer}
+.scrim{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;background:linear-gradient(90deg,rgba(1,3,8,.82) 0%,rgba(1,3,8,.55) 26%,rgba(1,3,8,0) 46%)}
+.space.focus .scrim,.space.hub .scrim{opacity:1}
+.space.hub .scrim{opacity:.75}
+
+/* labels: real buttons pinned to parts of the station */
+.labels{position:absolute;inset:0;pointer-events:none}
+.labels svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.labels line{stroke:rgba(238,242,248,.5);stroke-width:1}
+.labels circle{fill:none;stroke:#fff;stroke-width:1.5}
+.labels circle.core{fill:#fff;stroke:none}
+.hs{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px 6px 10px;border-radius:99px;border:1px solid rgba(238,242,248,.28);background:rgba(4,7,14,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;transition:opacity .35s,border-color .2s,background .2s;will-change:transform}
+.hs i{width:9px;height:9px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 10px var(--c,#fff);flex:none}
+.hs small{font-weight:500;color:var(--quiet);font-size:12.5px}
+.hs:hover,.hs.on{border-color:var(--c,#fff);background:rgba(8,14,26,.8)}
+.hs.site{font-weight:500;color:#dfe5ee;padding:4px 11px 4px 9px;min-height:32px;font-size:13px}
+.hs.site i{width:7px;height:7px}
+.hs.free{border-style:dashed}
+.hs.off{opacity:0!important;pointer-events:none}
+.hs.lit{border-color:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.hs.dim{opacity:.35}
+.pin{position:absolute;left:0;top:0;pointer-events:none;font:500 12.5px var(--mono);color:#dfe8f5;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 8px #000;transition:opacity .3s}
+.pin.fleet{font-size:11.5px;color:#cfd8e6;display:inline-flex;align-items:center;gap:5px}
+.pin.fleet i{width:6px;height:6px;border-radius:50%;background:currentColor;display:inline-block}
+.pin.fleet i.st-uni{color:#3ddc97}.pin.fleet i.st-off{color:#ffb020}.pin.fleet i.st-hid{color:#8a94a6}
+.pin.sig{font-size:12px;color:#a6ffd6;letter-spacing:.02em}
+.pin.sig i{width:6px;height:6px;border-radius:50%;background:#3ddc97;display:inline-block;margin-right:6px;vertical-align:1px}
+.pin.cta{font:600 13px var(--text);color:#fff;padding:5px 11px;border-radius:99px;background:rgba(4,7,14,.6);border:1px solid rgba(255,255,255,.25)}
+.pin.cta::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px;animation:pulse 1.6s infinite}
+.calm .pin.cta::before{animation:none}
+@keyframes pulse{50%{opacity:.25}}
+
+/* text lives directly on space: no cards */
+.panel{position:absolute;left:max(4vw,24px);top:calc(50% + 10px);transform:translateY(-50%);width:min(430px,34vw);max-height:calc(100% - 170px);overflow:auto;scrollbar-width:thin;text-shadow:0 1px 2px rgba(0,0,0,.9),0 0 18px rgba(0,0,0,.6);transition:opacity .45s,transform .45s}
+.panel.out{opacity:0;transform:translateY(-46%);pointer-events:none}
+.calm .panel,.calm .panel.out{transition:none}
+.kick{font:500 12.5px var(--mono);letter-spacing:.04em;color:var(--quiet);text-transform:uppercase}
+.kick b{color:var(--c,var(--accent));font-weight:500}
+.panel h1{font-size:clamp(34px,4.2vw,54px);margin-top:10px}
+.panel h2{font-size:clamp(30px,3.4vw,44px);margin-top:10px}
+.lede{font-size:16.5px;color:#d6dde8;margin:12px 0 0}
+.facts{list-style:none;margin:16px 0 0;padding:0}
+.facts li{position:relative;padding-left:18px;margin-top:7px;color:#c4ccd8;font-size:14.5px;line-height:1.5}
+.facts li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:1.5px;background:var(--c,var(--accent))}
+.tech{margin:14px 0 0;font:400 13px/1.7 var(--mono);color:var(--quiet)}
+.crew{margin:10px 0 0;font-size:14px;color:#e8dcc4}
+.crew b{font-weight:600}
+.acts{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;align-items:center}
+.lnk{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-weight:600;font-size:15px;text-decoration:none;color:var(--ink);border-bottom:1px solid rgba(238,242,248,.35)}
+.lnk:hover{border-color:var(--ink)}
+button.lnk{background:none;border:0;border-bottom:1px solid currentColor;padding:0;border-radius:0}
+.lnk.go{color:var(--c,var(--accent));border-color:currentColor}
+.note{font-size:13px;color:var(--dim);margin:12px 0 0}
+.try{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.try .note{color:var(--quiet)}
+.try h3{font:600 12.5px var(--mono);letter-spacing:.05em;text-transform:uppercase;color:var(--c,var(--accent))}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.seg button{min-height:38px;padding:0 13px;border-radius:99px;border:1px solid rgba(238,242,248,.3);background:rgba(4,7,14,.4);font-size:14px;font-weight:500}
+.seg button[aria-pressed=true]{background:var(--ink);color:#050810;border-color:var(--ink);text-shadow:none}
+.readout{margin:10px 0 0;font:400 13px/1.65 var(--mono);color:#c9d3e0}
+.readout b{color:#fff;font-weight:500}
+.st-uni{color:#3ddc97}.st-off{color:#ffb020}.st-hid{color:#8a94a6}
+.skillcats{display:grid;grid-template-columns:1fr 1fr;gap:14px 22px;margin-top:16px}
+.skillcats h3{font-size:13px;font-weight:600;display:flex;align-items:center;gap:7px}
+.skillcats h3 i{width:9px;height:9px;border-radius:2px;background:var(--k)}
+.skillcats ul{list-style:none;margin:6px 0 0;padding:0}
+.skillcats button{display:block;width:100%;text-align:left;background:none;border:0;padding:3px 0;font-size:14px;color:#c4ccd8;min-height:30px}
+.skillcats button:hover,.skillcats button:focus-visible{color:#fff}
+.code{font:400 13px/1.6 var(--mono);color:#cfe3ff;margin:14px 0 0;white-space:pre;overflow-x:auto}
+.code .k{color:var(--dim)}
+
+.pager{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;align-items:center;transition:opacity .4s}
+.pager button,.pager a{min-height:44px;padding:0 14px;border-radius:99px;border:1px solid rgba(238,242,248,.25);background:rgba(4,7,14,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font-size:14px;font-weight:500;color:var(--ink);text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pager button:hover{border-color:var(--ink)}
+.pager .home{font-weight:600}
+.hint{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:14px;color:#d6dde8;text-shadow:0 1px 3px #000;white-space:nowrap;transition:opacity .6s;pointer-events:none;display:flex;gap:16px;align-items:center}
+.hint span{display:inline-flex;align-items:center;gap:7px}
+.hint svg{opacity:.85}
+.hint.gone{opacity:0}
+.intro{position:absolute;left:0;right:0;bottom:15%;text-align:center;pointer-events:none;transition:opacity 1s;text-shadow:0 2px 20px #000}
+.intro h1{font-size:clamp(36px,6vw,72px);letter-spacing:-.03em}
+.intro p{color:var(--quiet);margin:10px 0 0;font-size:17px}
+.intro.gone{opacity:0}
+.intro-on .scrolldown{opacity:0;pointer-events:none}
+.skipintro{position:absolute;left:50%;transform:translateX(-50%);bottom:max(22px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(238,242,248,.25);background:rgba(4,7,14,.5);font-size:13.5px}
+.loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:500 13px var(--mono);color:var(--quiet);transition:opacity .6s;pointer-events:none}
+.loading.gone{opacity:0}
+.scrolldown{position:absolute;right:max(3vw,14px);bottom:max(18px,env(safe-area-inset-bottom));min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:99px;font-size:13.5px;color:var(--quiet);text-decoration:none;border:1px solid rgba(238,242,248,.18);background:rgba(4,7,14,.45)}
+.scrolldown:hover{color:var(--ink)}
+.no3d .space{display:none}
+.cv-wait [data-cv]{display:none!important}
+.no-cv [data-cv]{display:none!important}
+
+/* text version: fast, plain, no cards */
+.text{position:relative;background:var(--bg);border-top:1px solid var(--line)}
+.wrap{max-width:1040px;margin:0 auto;padding:72px max(5vw,20px)}
+.text h2{font-size:clamp(28px,3vw,38px)}
+.text .intro2{color:var(--quiet);margin:10px 0 0;max-width:62ch}
+.prow{display:grid;grid-template-columns:220px 1fr;gap:10px 40px;padding:30px 0;border-top:1px solid var(--line)}
+.prow:first-of-type{margin-top:28px}
+.prow h3{font-size:24px}
+.prow .st{display:block;margin-top:6px;font:500 12.5px var(--mono);color:var(--c)}
+.prow .tag{margin:0;font-size:17px;color:#dde3ec}
+.prow ul{margin:10px 0 0;padding-left:18px;color:var(--quiet)}
+.prow ul li{margin-top:5px}
+.cols4{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:28px}
+.cols4 h3{font-size:15px;display:flex;gap:8px;align-items:center}
+.cols4 h3 i{width:9px;height:9px;border-radius:2px;background:var(--k)}
+.cols4 ul{list-style:none;padding:0;margin:10px 0 0}
+.cols4 li{padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.cols4 li span{display:block;font-size:12.5px;color:var(--dim)}
+.about2{display:grid;grid-template-columns:1.3fr 1fr;gap:40px;align-items:start}
+.about2 p{color:#cdd4df}
+.kv{list-style:none;margin:0;padding:0}
+.kv li{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--line);color:var(--quiet);font-size:15px}
+.kv li span{color:var(--ink);text-align:right}
+footer{padding:30px max(5vw,20px) 50px;max-width:1040px;margin:0 auto;font-size:13px;color:var(--dim);border-top:1px solid var(--line)}
+footer p{margin:6px 0}
+
+@media (max-width:900px){
+  .hide-s,.bar nav a.hide-s{display:none!important}
+  .bar{gap:2px;padding:8px 8px 8px 12px}
+  .brand b{font-size:15px;white-space:nowrap}
+  .brand span{display:none}
+  .bar nav a,.calmbtn{padding:0 9px;font-size:14px}
+  .pager{top:64px;bottom:auto}
+  .scrim{background:linear-gradient(0deg,rgba(1,3,8,.92) 0%,rgba(1,3,8,.78) 34%,rgba(1,3,8,0) 58%)}
+  .space.hub .scrim{opacity:.9}
+  .panel{left:0;right:0;top:auto;bottom:0;width:auto;transform:none;max-height:52%;padding:0 20px 84px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px);mask-image:linear-gradient(180deg,transparent 0,#000 18px);padding-top:18px}
+  .panel.out{transform:translateY(12px)}
+  .panel h1{font-size:32px}.panel h2{font-size:28px;margin-top:6px}
+  .lede{font-size:15.5px;margin-top:8px}
+  .facts li{font-size:14px}
+  .skillcats{grid-template-columns:1fr 1fr;gap:10px 16px}
+  .hs{font-size:13px;min-height:32px;padding:4px 10px 4px 8px}
+  .hs small{display:none}
+  .hs.site{font-size:12px;min-height:28px}
+  .hint{font-size:13px;bottom:auto;top:76px}
+  .prow{grid-template-columns:1fr}
+  .cols4{grid-template-columns:1fr 1fr}
+  .about2{grid-template-columns:1fr}
+  .scrolldown{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#text">Skip to the text version</a>
+<header class="bar" id="bar">
+  <a class="brand" href="#station"><b>Ahmed Khamis</b><span>Student developer · TUHH Hamburg</span></a>
+  <nav aria-label="Sections">
+    <a href="#station" data-nav="station">Projects</a>
+    <a href="#skills" data-nav="skills">Skills</a>
+    <a class="hide-s" href="#about" data-nav="about">About</a>
+    <a href="#contact" data-nav="contact">Contact</a>
+    <a href="cv.pdf" download="Ahmed-Khamis-CV.pdf" data-cv>CV ↓</a>
+    <a class="hide-s" href="#text">Text version</a>
+  </nav>
+  <button class="calmbtn" id="calm" type="button" aria-pressed="false" aria-label="Stable orbit: reduce motion"><svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true"><ellipse rx="8" ry="3.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle r="2.5" fill="currentColor"/></svg><span class="hide-s">Stable orbit</span></button>
+</header>
+
+<main>
+<section class="space" id="space" aria-label="Interactive 3D station">
+  <div id="stage" aria-hidden="true"></div>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="labels" id="labels"><svg aria-hidden="true"></svg></div>
+  <div class="panel out" id="panel" aria-live="polite"></div>
+  <div class="intro" id="intro" aria-hidden="true"><h1>Ahmed Khamis</h1><p>Student developer in Hamburg. Every project is a module on my station.</p></div>
+  <div class="hint gone" id="hint" aria-hidden="true">
+    <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Drag to look around</span>
+    <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" opacity=".5"/></svg>Click a label to explore</span>
+  </div>
+  <nav class="pager" id="pager" aria-label="Station" hidden></nav>
+  <button class="skipintro" id="skipintro" type="button" hidden>Skip intro</button>
+  <a class="scrolldown" id="scrolldown" href="#text">Text version ↓</a>
+  <div class="loading" id="loading">Loading Earth…</div>
+</section>
+
+<div class="text" id="text">
+  <section class="wrap" id="t-projects" aria-labelledby="tp-h"><h2 id="tp-h">Projects</h2><p class="intro2">The same content as the station above, as plain text. Each project mirrors a real place: a campus, a warehouse and a room.</p><div id="tlist"></div></section>
+  <section class="wrap" id="t-skills" aria-labelledby="ts-h"><h2 id="ts-h">Skills</h2><p class="intro2">Each skill names the projects that use it, so every line can be checked on GitHub.</p><div class="cols4" id="tskills"></div></section>
+  <section class="wrap" id="t-about" aria-labelledby="ta-h"><div class="about2"><div><h2 id="ta-h">About</h2><p>I'm a student developer from Egypt, studying at TUHH in Hamburg. I like building things that mirror real places: who is on campus right now, how a robot fleet moves through a warehouse, what a room looks like in 3D. I also love space, which is why this site looks the way it does.</p></div>
+    <ul class="kv"><li>Home<span>Egypt</span></li><li>Based in<span>Hamburg</span></li><li>Studying at<span>TUHH</span></li><li>Builds with<span>React Native, Python, Three.js</span></li><li>Works with AI<span>Claude Code, AI agents</span></li><li>Off duty<span>Calisthenics, piano, chess, sun and beach</span></li><li>Used to compete in<span>Finswimming (bi-fins, mono-fin), many medals</span></li></ul></div></section>
+  <section class="wrap" id="t-contact" aria-labelledby="tc-h"><h2 id="tc-h">Contact</h2><p class="intro2">The quickest way to see my work is GitHub: every project there has a README that explains how it works.</p>
+    <div class="acts"><a class="lnk go" href="https://github.com/ahmedk282005">github.com/ahmedk282005 ↗</a><a class="lnk" href="cv.pdf" download="Ahmed-Khamis-CV.pdf" data-cv>Download my CV (PDF) ↓</a><a class="lnk" href="https://ahmedk282005.github.io/uni-radar">Try the Campus Radar beta ↗</a></div>
+    <p class="note" data-cvnote></p></section>
+</div>
+</main>
+<footer>
+  <p>Credits. Earth day map and city lights: NASA Blue Marble and Black Marble (public domain). Egypt and its neighbours in sharp detail: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium (CC BY 4.0); night lights there follow its built-up areas, scaled by NASA Black Marble brightness. Clouds: NASA Blue Marble cloud map (public domain; a snapshot, not today's sky). Stars: 41,487 stars from the HYG Database v4.1 by David Nash (CC BY-SA 4.0). The Sun's position and Earth's rotation are calculated for the moment you open the page; the station stays parked 420 km above Egypt, which a real one could not do. The piano plays Beethoven's Für Elise (public domain) with a synthesizer in your browser; the chess game is the Scholar's Mate. The Sidemen rug is a fan tribute, not official merchandise. On the Campus Radar module, the friends are made-up demo people and their status changes and pings from Hamburg are simulated; no real app data is shown. The QR code on that module was made with the segno library and opens the public beta page. The station, its demos and the demo people and room are made in code; project facts come from each README.</p>
+  <p><a href="#station">Back to the station</a></p>
+  <p>Code and fonts: three.js r128 (MIT), Inter and IBM Plex Mono (SIL Open Font License), all served from this site.</p>
+</footer>
+<script src="vendor/three.min.js"></script>
+<script src="stars.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
