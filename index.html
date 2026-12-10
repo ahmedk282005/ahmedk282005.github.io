@@ -136,6 +136,8 @@ button.lnk{background:none;border:0;border-bottom:1px solid currentColor;padding
 .skipintro{position:absolute;left:50%;transform:translateX(-50%);bottom:max(22px,env(safe-area-inset-bottom));min-height:40px;padding:0 14px;border-radius:99px;border:1px solid rgba(238,242,248,.25);background:rgba(4,7,14,.5);font-size:13.5px}
 .loading{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:500 13px var(--mono);color:var(--quiet);transition:opacity .6s;pointer-events:none}
 .loading.gone{opacity:0}
+.legal{position:absolute;left:max(3vw,14px);bottom:max(18px,env(safe-area-inset-bottom));min-height:40px;display:inline-flex;align-items:center;padding:0 4px;font-size:12.5px;color:var(--quiet);text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6);text-decoration:none}
+.legal:hover,.legal:focus-visible{color:var(--ink)}
 .scrolldown{position:absolute;right:max(3vw,14px);bottom:max(18px,env(safe-area-inset-bottom));min-height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 14px;border-radius:99px;font-size:13.5px;color:var(--quiet);text-decoration:none;border:1px solid rgba(238,242,248,.18);background:rgba(4,7,14,.45)}
 .scrolldown:hover{color:var(--ink)}
 .no3d .space{display:none}
@@ -190,7 +192,7 @@ footer p{margin:6px 0}
   .prow{grid-template-columns:1fr}
   .cols4{grid-template-columns:1fr 1fr}
   .about2{grid-template-columns:1fr}
-  .scrolldown{display:none}
+  .scrolldown,.legal{display:none}
 }
 </style>
 </head>
@@ -223,6 +225,7 @@ footer p{margin:6px 0}
   <nav class="pager" id="pager" aria-label="Station" hidden></nav>
   <button class="skipintro" id="skipintro" type="button" hidden>Skip intro</button>
   <a class="scrolldown" id="scrolldown" href="#text">Text version ↓</a>
+  <a class="legal" href="impressum.html">Impressum · Datenschutz</a>
   <div class="loading" id="loading">Loading Earth…</div>
 </section>
 
@@ -238,7 +241,7 @@ footer p{margin:6px 0}
 </main>
 <footer>
   <p>Credits. Earth day map and city lights: NASA Blue Marble and Black Marble (public domain). Egypt and its neighbours in sharp detail: © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by the ESA WorldCover consortium (CC BY 4.0); night lights there follow its built-up areas, scaled by NASA Black Marble brightness. Clouds: NASA Blue Marble cloud map (public domain; a snapshot, not today's sky). Stars: 41,487 stars from the HYG Database v4.1 by David Nash (CC BY-SA 4.0). The Sun's position and Earth's rotation are calculated for the moment you open the page; the station stays parked 420 km above Egypt, which a real one could not do. The piano plays Beethoven's Für Elise (public domain) with a synthesizer in your browser; the chess game is the Scholar's Mate. The Sidemen rug is a fan tribute, not official merchandise. On the Campus Radar module, the friends are made-up demo people and their status changes and pings from Hamburg are simulated; no real app data is shown. The QR code on that module was made with the segno library and opens the public beta page. The station, its demos and the demo people and room are made in code; project facts come from each README.</p>
-  <p><a href="#station">Back to the station</a></p>
+  <p><a href="#station">Back to the station</a> · <a href="impressum.html">Impressum · Datenschutz</a></p>
   <p>Code and fonts: three.js r128 (MIT), Inter and IBM Plex Mono (SIL Open Font License), all served from this site.</p>
 </footer>
 <script src="vendor/three.min.js"></script>
