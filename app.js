@@ -719,7 +719,7 @@ const VIEWS = {
 };
 const CLOSE = {piano: 1, chess: 1}; // close-ups inside the habitat
 const furW = (i, off) => { const p = P.fur[i].g.position; return toW([PORTS.aft[0] + p.x + off[0], PORTS.aft[1] + p.y + off[1], PORTS.aft[2] + p.z + off[2]]); };
-const cam = {view: 'intro', t: 1, dur: 1, from: null, dy: 0, dp: 0, tdy: 0, tdp: 0, ox: 0, oy: 0, intro: false};
+const cam = {view: 'intro', t: 1, dur: 1, from: null, plan: null, aim: null, base: null, dy: 0, dp: 0, tdy: 0, tdp: 0, ox: 0, oy: 0, intro: false};
 let introPose = null;
 function viewPose(name, dy, dp) {
   if (name === 'intro') return introPose;
@@ -734,24 +734,51 @@ function viewPose(name, dy, dp) {
 }
 function slerpV(u, v, t) { const d = clamp(u.dot(v), -1, 1), A = Math.acos(d); if (A < 1e-5) return u.clone().lerp(v, t).normalize();
   const s = Math.sin(A); return u.clone().multiplyScalar(Math.sin((1 - t) * A) / s).addScaledVector(v, Math.sin(t * A) / s); }
-function blend(A, B, t) { // turn around the new target while the distance changes on a log scale, like a zoom
+function blend(A, B, t) { // fallback only: turn around the new target while the distance changes on a log scale, like a zoom
   const ra = A.pos.clone().sub(B.look), rb = B.pos.clone().sub(B.look), da = ra.length(), db = rb.length();
   const pos = B.look.clone().add(slerpV(ra.normalize(), rb.normalize(), t).multiplyScalar(Math.exp(Math.log(da) * (1 - t) + Math.log(db) * t)));
-  const la = A.look.clone().sub(A.pos).normalize(), lb = B.look.clone().sub(B.pos).normalize();
+  // the view turns from the old target to the new one as seen from where the camera is now, so the destination is never lost
+  const la = A.look.clone().sub(pos).normalize(), lb = B.look.clone().sub(pos).normalize();
   return {pos, look: pos.clone().add(slerpV(la, lb, t)), up: A.up.clone().lerp(B.up, t).normalize()};
 }
 const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
-function curPose() { const f = V3(); camera.getWorldDirection(f); return {pos: camera.position.clone(), look: camera.position.clone().add(f), up: camera.up.clone()}; }
-function flightTime(A, B) { const ra = A.pos.clone().sub(B.look), rb = B.pos.clone().sub(B.look), ang = ra.angleTo(rb); return clamp(1 + .2 * Math.abs(Math.log(ra.length() / rb.length())) + .45 * ang, 1.1, 3.2); }
-function applyPose(p) { camera.position.copy(p.pos); camera.up.copy(p.up);
+// the last pose applyPose was given (before the mouse parallax), so a new flight starts from the true target, without a jump
+function curPose() { if (cam.base) return {pos: cam.base.pos.clone(), look: cam.base.look.clone(), up: cam.base.up.clone()};
+  const f = V3(); camera.getWorldDirection(f); return {pos: camera.position.clone(), look: camera.position.clone().add(f), up: camera.up.clone()}; }
+// Every flight: the camera always looks at a point that glides from the old target to the new one, and backs off
+// just enough on the way to keep both in view (van Wijk and Nuij, "Smooth and efficient zooming and panning", 2003).
+// The same rule covers a hop between modules and the trip to Hamburg: distances change on a log scale, so it feels like one zoom.
+const RHO = 2.0;
+function flightPlan(A, B) {
+  const ra = A.pos.clone().sub(A.look), rb = B.pos.clone().sub(B.look), dA = ra.length(), dB = rb.length(), span = A.look.distanceTo(B.look);
+  const local = dA > 1e-6 && dB > 1e-6;
+  if (!local) return {local, dur: 1.5};
+  const k = 2 * Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect), w0 = dA * k, w1 = dB * k, r2 = RHO * RHO, r4 = r2 * r2;
+  let S, U, W;
+  if (span < 1e-7) { S = Math.log(w1 / w0) / RHO; U = () => 0; W = s => w0 * Math.exp(RHO * s); }
+  else { const b0 = (w1 * w1 - w0 * w0 + r4 * span * span) / (2 * w0 * r2 * span), b1 = (w1 * w1 - w0 * w0 - r4 * span * span) / (2 * w1 * r2 * span);
+    const q0 = Math.log(Math.sqrt(b0 * b0 + 1) - b0), q1 = Math.log(Math.sqrt(b1 * b1 + 1) - b1), c0 = Math.cosh(q0);
+    S = (q1 - q0) / RHO; U = s => w0 / (r2 * span) * (c0 * Math.tanh(RHO * s + q0) - Math.sinh(q0)); W = s => w0 * c0 / Math.cosh(RHO * s + q0); }
+  const dirA = ra.normalize(), dirB = rb.normalize(), turn = dirA.angleTo(dirB);
+  if (!isFinite(S) || !isFinite(U(S / 2)) || !isFinite(W(S / 2))) return {local: false, dur: 1.5};
+  return {local, from: A.look.clone(), dirA, dirB, k, S, U, W, dur: clamp(.8 + .55 * Math.abs(S) + .3 * turn, 1.1, 3)};
+}
+function flyPose(F, A, B, t) {
+  if (!F.local) return blend(A, B, t);
+  const s = t * F.S, u = t >= 1 ? 1 : F.U(s), d = t >= 1 ? B.pos.distanceTo(B.look) : F.W(s) / F.k;
+  const look = F.from.clone().lerp(B.look, u), pos = look.clone().addScaledVector(slerpV(F.dirA, F.dirB, t), d);
+  const r = pos.clone().sub(EC), lo = R + 30; if (r.length() < lo) pos.copy(EC).addScaledVector(r.normalize(), lo); // never dip into the Earth
+  return {pos, look, up: A.up.clone().lerp(B.up, t).normalize()};
+}
+function applyPose(p) { cam.base = p; camera.position.copy(p.pos); camera.up.copy(p.up);
   if (PAR.a > .001) { // window parallax: move the camera a little with the mouse and turn it slightly less, like leaning at a window
     const f = p.look.clone().sub(p.pos), d = f.length(), rt = f.clone().cross(p.up).normalize(), up = rt.clone().cross(f).normalize(), o = rt.multiplyScalar(PAR.x * d * .05 * PAR.a).addScaledVector(up, -PAR.y * d * .035 * PAR.a);
-    camera.position.add(o); camera.lookAt(p.look.clone().addScaledVector(o, .4)); return; }
-  camera.lookAt(p.look); }
+    const aim = p.look.clone().addScaledVector(o, .4); camera.position.add(o); camera.lookAt(aim); cam.aim = aim; return; }
+  camera.lookAt(p.look); cam.aim = p.look.clone(); }
 function updateCamera(dt) {
   const k = 1 - Math.exp(-dt * 6);
   cam.dy += (cam.tdy - cam.dy) * k; cam.dp += (cam.tdp - cam.dp) * k;
-  if (cam.t < 1) { cam.t = Math.min(1, cam.t + dt / cam.dur); applyPose(blend(cam.from, viewPose(cam.view, 0, 0), ease(cam.t))); if (cam.t >= 1) arrived(); }
+  if (cam.t < 1) { cam.t = Math.min(1, cam.t + dt / cam.dur); applyPose(flyPose(cam.plan, cam.from, viewPose(cam.view, 0, 0), ease(cam.t))); if (cam.t >= 1) arrived(); }
   else applyPose(viewPose(cam.view, cam.dy, cam.dp));
   // picture offset: leave room for the text on the left (laptop) or at the bottom (phone)
   const focus = cam.view !== 'intro' && !cam.intro, w = stage.clientWidth, h = stage.clientHeight;
@@ -1271,7 +1298,7 @@ function go(name, opts) {
   opts = opts || {}; if (name === 'cv' && !CV_READY) name = 'contact'; if (!VIEWS[name]) name = 'station';
   const from = curPose(); cam.from = from; cam.view = name; cam.t = 0; cam.intro = !!opts.intro;
   cam.dy = cam.dp = cam.tdy = cam.tdp = 0;
-  cam.dur = opts.dur != null ? opts.dur : flightTime(from, viewPose(name, 0, 0));
+  cam.plan = flightPlan(from, viewPose(name, 0, 0)); cam.dur = opts.dur != null ? opts.dur : cam.plan.dur;
   if (calm || cam.dur <= 0) cam.t = 1;
   space.classList.toggle('hub', name === 'station'); space.classList.toggle('focus', name !== 'station');
   showPanel(name); pager.innerHTML = pagerHTML(name); pager.hidden = !pager.innerHTML;
