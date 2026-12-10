@@ -66,7 +66,7 @@ setCalm(calm);
 $('#tlist').innerHTML = PROJECTS.map(p => `<article class="prow" style="--c:${p.hue}"><div><h3>${esc(p.title)}</h3><span class="st">${esc(p.status)}</span></div><div><p class="tag">${esc(p.tagline)}</p><ul>${p.points.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="tech">${p.skills.map(esc).join(' · ')}</p>` +
   (p.crew.length ? `<p class="crew">Built with ${p.crew.map(esc).join(', ')}</p>` : '') + `<div class="acts">${p.links.map(([t, u], i) => `<a class="lnk${i ? '' : ' go'}" href="${esc(u)}">${esc(t)} ↗</a>`).join('')}</div></div></article>`).join('');
 $('#tskills').innerHTML = CATS.map(([n, list, k]) => `<div style="--k:${k}"><h3><i></i>${esc(n)}</h3><ul>${list.map(s => `<li>${esc(s)}<span>${esc(PROJECTS.filter(p => p.skills.includes(s)).map(p => p.title).join(', '))}</span></li>`).join('')}</ul></div>`).join('');
-const CV_READY = false; // false hides every CV link and the capsule label until the real PDF is in the folder
+const CV_READY = true; // false hides every CV link and the capsule label until the real PDF is in the folder
 if (!CV_READY) root.classList.add('no-cv');
 // CV download: a plain link on a normal website. Inside Claude, the page asks the viewer to save the file instead.
 const CV = {file: 'cv.pdf', name: 'Ahmed-Khamis-CV.pdf', host: !!(window.claude && typeof window.claude.use === 'function'), save: null, buf: null};
